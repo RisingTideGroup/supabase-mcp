@@ -50,6 +50,41 @@ See the [Supabase MCP Server](https://supabase.com/mcp) docs for the full list o
 
 The docs also feature an interactive URL builder to populate configuration options for you.
 
+## Multiple organizations / projects at once
+
+A single Supabase OAuth access token is scoped to one organization, so one token can only reach that org's projects. To work across several organizations at the same time, pass `--access-token` more than once — one token per organization:
+
+```json
+{
+  "mcpServers": {
+    "supabase": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@supabase/mcp-server-supabase",
+        "--access-token",
+        "<token for org A>",
+        "--access-token",
+        "<token for org B>"
+      ]
+    }
+  }
+}
+```
+
+Each token becomes a **connection** with a stable id (`connection_1`, `connection_2`, …). The server merges them behind one MCP endpoint:
+
+- `list_organizations` and `list_projects` return results aggregated across every connection.
+- Project-, organization-, and branch-scoped tools automatically route to the connection that owns the target — project refs, organization ids, and branch ids are globally unique, so no extra argument is needed. Just reference the project or organization as usual and the request goes to the right token.
+
+If a project or organization can't be found in any connection (for example a token expired or the owning org wasn't authorized), the error names the connections that were tried.
+
+Notes:
+
+- Providing a single `--access-token` (or `SUPABASE_ACCESS_TOKEN`) behaves exactly as before.
+- `--project-ref` still scopes the server to one project, which lives in whichever connection owns it.
+- A [personal access token (PAT)](https://supabase.com/dashboard/account/tokens) already spans every organization you belong to, so a single PAT is an alternative to multiple OAuth tokens when per-org isolation isn't required.
+
 ## Security risks
 
 > [!TIP]
